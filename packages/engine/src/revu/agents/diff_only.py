@@ -150,7 +150,7 @@ async def review_diff(
     is large (`revu.context.chunks`). Parts are reviewed concurrently and
     their findings concatenated; tokens, cost and model time are summed."""
     filtered = drop_noise(diff)
-    parts = split_for_review(filtered.diff, max_part_chars)
+    parts = split_for_review(filtered.diff, max_part_chars, overlap=0)
     semaphore = asyncio.Semaphore(max(1, concurrency))
 
     async def one(index: int, part: str) -> tuple[list[Finding], CompletionResult, str | None]:
