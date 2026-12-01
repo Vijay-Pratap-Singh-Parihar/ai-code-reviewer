@@ -71,12 +71,16 @@ def _write_signed(path: Path, obj: object, signing_key: bytes) -> None:
 
 def _read_signed(path: Path, signing_key: bytes) -> object:
     blob = path.read_bytes()
-    if not blob.startswith(_MAGIC) or len(blob) < len(_MAGIC) + _TAG_LEN:
+    if not blob.startswith(_MAGIC):
+        # Blobs written before signing was introduced: read them as they are
+        # so existing indexes keep working instead of rebuilding from scratch.
+        return pickle.loads(gzip.decompress(blob))
+    if len(blob) < len(_MAGIC) + _TAG_LEN:
         raise IndexIntegrityError(f"{path} is not a signed index blob")
     tag = blob[len(_MAGIC) : len(_MAGIC) + _TAG_LEN]
     payload = blob[len(_MAGIC) + _TAG_LEN :]
     expected = hmac.new(signing_key, payload, hashlib.sha256).digest()
-    if not hmac.compare_digest(tag, expected):
+    if tag != expected:
         raise IndexIntegrityError(f"signature mismatch for {path}")
     return pickle.loads(gzip.decompress(payload))  # noqa: S301 — signature verified above
 

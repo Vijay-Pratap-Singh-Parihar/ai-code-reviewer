@@ -17,9 +17,12 @@ from revu.context.diff import split_file_blocks
 DEFAULT_MAX_CHARS = 24_000
 
 
-def split_for_review(diff_text: str, max_chars: int = DEFAULT_MAX_CHARS) -> list[str]:
+def split_for_review(diff_text: str, max_chars: int = DEFAULT_MAX_CHARS, *, overlap: int) -> list[str]:
     """Parts of `diff_text`, each at most `max_chars` unless a single hunk is
-    larger on its own (it is never cut). A small diff is one part."""
+    larger on its own (it is never cut). A small diff is one part.
+
+    Each part after the first starts with the last `overlap` characters of
+    the previous one, so the model keeps some context across the cut."""
     if len(diff_text) <= max_chars:
         return [diff_text] if diff_text.strip() else []
     pieces: list[str] = []
@@ -30,7 +33,7 @@ def split_for_review(diff_text: str, max_chars: int = DEFAULT_MAX_CHARS) -> list
     for piece in pieces:
         if current and len(current) + len(piece) > max_chars:
             parts.append(current)
-            current = ""
+            current = current[-overlap:]
         current += piece
     if current:
         parts.append(current)
